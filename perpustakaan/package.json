@@ -1,0 +1,16 @@
+{
+  "name": "perpustakaan-app",
+  "version": "2.0.0",
+  "description": "Aplikasi Perpustakaan Berbasis Web - Final Version with Login System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "mysql2": "^3.20.0"
+  }
+}

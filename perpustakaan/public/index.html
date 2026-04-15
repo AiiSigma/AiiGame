@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Perpustakaan Digital — Dashboard Admin</title>
+  <style>
+    /* CSS SUPER SIMPLE - hanya untuk fungsionalitas dasar */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f5f5f5;
+      color: #111;
+      min-height: 100vh;
+    }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; background: #e0e0e0; border: 1px solid #aaa; padding: 6px 12px; border-radius: 4px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; font-size: 13px; }
+    th { background: #e9e9e9; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: 240px; height: 100%;
+      background: #2c2c2c; color: #eee;
+      transform: translateX(-100%); transition: transform 0.2s;
+      z-index: 1000;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px; border-bottom: 1px solid #444;
+    }
+    .sidebar-brand-text h2 { font-size: 16px; }
+    .sidebar-brand-text span { font-size: 11px; color: #aaa; }
+    .sidebar-close {
+      margin-left: auto; background: none; border: none;
+      color: #aaa; font-size: 24px; cursor: pointer;
+    }
+    .sidebar-menu { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 6px; color: #ccc;
+    }
+    .menu-item:hover, .menu-item.active { background: #3a3a3a; color: #fff; }
+    .sidebar-footer { padding: 16px; border-top: 1px solid #444; margin-top: auto; }
+    .logout-btn {
+      width: 100%; background: none; border: 1px solid #555;
+      color: #ccc; padding: 8px; border-radius: 6px;
+    }
+    .sidebar-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 999; display: none;
+    }
+    .sidebar-overlay.show { display: block; }
+
+    /* Main content */
+    .main-content {
+      margin-left: 0; padding: 16px;
+      transition: margin-left 0.2s;
+    }
+    @media (min-width: 768px) {
+      .sidebar { transform: translateX(0); }
+      .main-content { margin-left: 240px; }
+      .menu-toggle { display: none; }
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; border-bottom: 1px solid #ddd;
+      margin-bottom: 20px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { background: none; border: 1px solid #ccc; font-size: 20px; }
+    .topbar-title h1 { font-size: 20px; }
+    .topbar-title p { font-size: 12px; color: #666; }
+    .user-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: #e9e9e9; padding: 5px 12px 5px 5px; border-radius: 30px;
+    }
+    .user-avatar {
+      width: 32px; height: 32px; background: #aaa;
+      border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-weight: bold;
+    }
+    .user-name { font-weight: 500; }
+    .user-role-label { font-size: 10px; color: #666; }
+
+    /* Welcome banner */
+    .welcome-banner {
+      background: #2c2c2c; color: #fff;
+      padding: 24px; border-radius: 12px; margin-bottom: 24px;
+    }
+    .welcome-banner .gold { color: #f0b90b; }
+    .greeting { font-size: 14px; opacity: 0.8; }
+    .welcome-banner h2 { font-size: 24px; margin: 8px 0 12px; }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 10px; padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .stat-card-top {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 12px;
+    }
+    .stat-icon { font-size: 24px; }
+    .stat-trend { font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+    .stat-trend.up { background: #e8f5e9; color: #2e7d32; }
+    .stat-trend.down { background: #ffebee; color: #c62828; }
+    .stat-value { font-size: 28px; font-weight: bold; }
+    .stat-label { font-size: 12px; color: #666; margin-top: 6px; }
+
+    /* Charts row */
+    .section-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin: 20px 0 16px;
+    }
+    .section-header h2 { font-size: 16px; font-weight: 600; }
+    .see-all { font-size: 12px; color: #666; }
+    .charts-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px; margin-bottom: 24px;
+    }
+    .chart-card {
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 10px; padding: 16px;
+    }
+    .chart-card-title {
+      font-size: 14px; font-weight: 500;
+      margin-bottom: 12px; padding-bottom: 8px;
+      border-bottom: 1px solid #eee;
+    }
+    .chart-wrap { height: 220px; position: relative; }
+
+    /* Books grid */
+    .books-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .book-card {
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 10px; overflow: hidden;
+    }
+    .book-cover {
+      height: 140px; background: #e0e0e0;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .book-cover img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .book-info { padding: 10px; }
+    .book-info h4 { font-size: 13px; margin-bottom: 4px; }
+    .book-info p { font-size: 11px; color: #666; }
+    .book-meta { font-size: 11px; color: #888; margin-top: 6px; }
+
+    /* Quick access */
+    .quick-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .quick-card {
+      display: flex; align-items: center; gap: 14px;
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 10px; padding: 16px;
+      text-decoration: none; color: inherit;
+    }
+    .quick-icon { font-size: 28px; }
+    .quick-text h3 { font-size: 14px; margin-bottom: 4px; }
+    .quick-text p { font-size: 11px; color: #666; }
+    .quick-arrow { margin-left: auto; font-size: 14px; color: #aaa; }
+
+    /* Table card */
+    .table-card {
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 10px; overflow: auto;
+      margin-bottom: 20px;
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px;
+      border-radius: 20px; font-size: 11px;
+    }
+    .tag-amber { background: #fff8e1; color: #b8860b; }
+    .tag-green { background: #e8f5e9; color: #2e7d32; }
+    .tag-red { background: #ffebee; color: #c62828; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed; bottom: 20px; right: 20px;
+      z-index: 2000;
+    }
+    .toast {
+      background: #333; color: #fff;
+      padding: 10px 16px; border-radius: 6px;
+      margin-top: 8px; font-size: 13px;
+    }
+    .toast.fade-out { opacity: 0; transition: opacity 0.3s; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .books-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+      .quick-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg width="28" height="28" viewBox="0 0 44 44" fill="none" stroke="#f0b90b" stroke-width="1.2">
+        <rect x="6" y="10" width="32" height="26" rx="2"/>
+        <path d="M6 15h32"/>
+        <path d="M14 10v26"/>
+      </svg>
+      <div class="sidebar-brand-text">
+        <h2>Perpustakaan</h2>
+        <span>Dashboard Admin</span>
+      </div>
+      <button class="sidebar-close" onclick="toggleSidebar()">&times;</button>
+    </div>
+    <nav class="sidebar-menu">
+      <a href="index.html" class="menu-item active">📊 Dashboard</a>
+      <a href="buku.html" class="menu-item">📚 Data Buku</a>
+      <a href="anggota.html" class="menu-item">👥 Data Anggota</a>
+      <a href="pinjam.html" class="menu-item">🔄 Peminjaman</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">🚪 Keluar</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">
+          <h1>Dashboard</h1>
+          <p>Beranda / Dashboard</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="user-pill">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div>
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role-label">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- WELCOME BANNER -->
+    <section class="welcome-banner">
+      <div class="greeting" id="greetingText">Selamat Datang</div>
+      <h2 id="greetingName">Halo, <span class="gold">Admin</span></h2>
+      <p>Pantau statistik perpustakaan, kelola koleksi buku, dan kelola peminjaman dari satu tempat.</p>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon">📚</div>
+          <span class="stat-trend up">↑ 12%</span>
+        </div>
+        <div class="stat-value" id="totalBuku">0</div>
+        <div class="stat-label">Total Buku</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon">👥</div>
+          <span class="stat-trend up">↑ 8%</span>
+        </div>
+        <div class="stat-value" id="totalAnggota">0</div>
+        <div class="stat-label">Total Anggota</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon">📖</div>
+          <span class="stat-trend down">↓ 3%</span>
+        </div>
+        <div class="stat-value" id="totalDipinjam">0</div>
+        <div class="stat-label">Sedang Dipinjam</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon">🏷️</div>
+          <span class="stat-trend up">↑ 5%</span>
+        </div>
+        <div class="stat-value" id="totalKategori">0</div>
+        <div class="stat-label">Kategori</div>
+      </div>
+    </section>
+
+    <!-- CHARTS -->
+    <div class="section-header">
+      <h2>📊 Statistik Peminjaman</h2>
+    </div>
+    <section class="charts-row">
+      <div class="chart-card">
+        <div class="chart-card-title">Tren Peminjaman Bulanan</div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Distribusi Kategori</div>
+        <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- POPULAR BOOKS -->
+    <div class="section-header">
+      <h2>⭐ Koleksi Unggulan</h2>
+      <a href="buku.html" class="see-all">Lihat Semua →</a>
+    </div>
+    <section class="books-grid">
+      <div class="book-card">
+        <div class="book-cover"><img src="https://picsum.photos/seed/laskarpelangi/400/360" alt="Laskar Pelangi"></div>
+        <div class="book-info"><h4>Laskar Pelangi</h4><p>Andrea Hirata</p><div class="book-meta">⭐ 4.8 · 142 pinjam</div></div>
+      </div>
+      <div class="book-card">
+        <div class="book-cover"><img src="https://picsum.photos/seed/bumimanusa/400/360" alt="Bumi Manusia"></div>
+        <div class="book-info"><h4>Bumi Manusia</h4><p>Pramoedya Ananta Toer</p><div class="book-meta">⭐ 4.9 · 198 pinjam</div></div>
+      </div>
+      <div class="book-card">
+        <div class="book-cover"><img src="https://picsum.photos/seed/filosofi22/400/360" alt="Filosofi Teras"></div>
+        <div class="book-info"><h4>Filosofi Teras</h4><p>Henry Manampiring</p><div class="book-meta">⭐ 4.7 · 176 pinjam</div></div>
+      </div>
+      <div class="book-card">
+        <div class="book-cover"><img src="https://picsum.photos/seed/sainsdata/400/360" alt="Sains Data"></div>
+        <div class="book-info"><h4>Sains Data untuk Pemula</h4><p>Joko Susanto</p><div class="book-meta">⭐ 4.5 · 89 pinjam</div></div>
+      </div>
+      <div class="book-card">
+        <div class="book-cover"><img src="https://picsum.photos/seed/codingpy/400/360" alt="Python"></div>
+        <div class="book-info"><h4>Python untuk Semua</h4><p>Rina Wijaya</p><div class="book-meta">⭐ 4.6 · 112 pinjam</div></div>
+      </div>
+    </section>
+
+    <!-- QUICK ACCESS -->
+    <div class="section-header">
+      <h2>⚡ Akses Cepat</h2>
+    </div>
+    <section class="quick-grid">
+      <a href="buku.html" class="quick-card">
+        <div class="quick-icon">📚</div>
+        <div class="quick-text"><h3>Kelola Buku</h3><p>Tambah, edit, dan hapus koleksi buku</p></div>
+        <div class="quick-arrow">→</div>
+      </a>
+      <a href="anggota.html" class="quick-card">
+        <div class="quick-icon">👥</div>
+        <div class="quick-text"><h3>Kelola Anggota</h3><p>Kelola data anggota dan keanggotaan</p></div>
+        <div class="quick-arrow">→</div>
+      </a>
+      <a href="pinjam.html" class="quick-card">
+        <div class="quick-icon">🔄</div>
+        <div class="quick-text"><h3>Peminjaman</h3><p>Kelola transaksi peminjaman buku</p></div>
+        <div class="quick-arrow">→</div>
+      </a>
+    </section>
+
+    <!-- RECENT TABLE -->
+    <div class="section-header">
+      <h2>📋 Peminjaman Terbaru</h2>
+      <a href="pinjam.html" class="see-all">Lihat Semua →</a>
+    </div>
+    <div class="table-card">
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr><th>No</th><th>Peminjam</th><th>Kelas</th><th>Judul Buku</th><th>Tgl Pinjam</th><th>Status</th></tr>
+          </thead>
+          <tbody id="recentBody">
+            <tr><td colspan="6" style="text-align:center;">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // Toast
+    function showToast(message) {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast'; t.textContent = message;
+      c.appendChild(t);
+      setTimeout(() => { t.classList.add('fade-out'); setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    // Sidebar
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('show');
+    }
+
+    // Greeting
+    function setGreeting() {
+      const h = new Date().getHours();
+      let g = 'Selamat Malam';
+      if (h >= 5 && h < 11) g = 'Selamat Pagi';
+      else if (h >= 11 && h < 15) g = 'Selamat Siang';
+      else if (h >= 15 && h < 18) g = 'Selamat Sore';
+      document.getElementById('greetingText').textContent = g;
+    }
+
+    // Auth
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/check-auth');
+        const data = await res.json();
+        if (!data.loggedIn) { window.location.href = '/login.html'; return null; }
+        return data.user;
+      } catch (e) { window.location.href = '/login.html'; return null; }
+    }
+
+    function loadUserInfo() {
+      const s = sessionStorage.getItem('user');
+      if (!s) {
+        checkAuth().then(u => { if (u) { sessionStorage.setItem('user', JSON.stringify(u)); applyUser(u); } });
+        return;
+      }
+      try { applyUser(JSON.parse(s)); } catch(e) {}
+    }
+
+    function applyUser(u) {
+      const name = u.nama || u.username || 'User';
+      document.getElementById('userName').textContent = name;
+      document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('greetingName').innerHTML = 'Halo, <span class="gold">' + name + '</span>';
+    }
+
+    // Count up animation
+    function animateCount(el, target) {
+      const dur = 1000, start = performance.now();
+      function tick(now) {
+        const p = Math.min((now - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * ease);
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const d = await res.json();
+        animateCount(document.getElementById('totalBuku'), d.totalBuku || 0);
+        animateCount(document.getElementById('totalAnggota'), d.totalAnggota || 0);
+        animateCount(document.getElementById('totalDipinjam'), d.totalDipinjam || 0);
+        animateCount(document.getElementById('totalKategori'), d.totalKategori || 0);
+      } catch (e) { console.error('Stats error:', e); }
+    }
+
+    // Format date
+    function fmtDate(d) {
+      if (!d) return '-';
+      try { return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); }
+      catch(e) { return d; }
+    }
+
+    // Load recent peminjaman
+    async function loadRecent() {
+      try {
+        const res = await fetch('/api/peminjaman');
+        const data = await res.json();
+        const recent = data.slice(-5).reverse();
+        const tb = document.getElementById('recentBody');
+        if (!recent.length) { tb.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada data peminjaman</td></tr>'; return; }
+        tb.innerHTML = recent.map((p, i) => {
+          let statusClass = 'tag-amber';
+          if (p.status === 'Dikembalikan') statusClass = 'tag-green';
+          if (p.status === 'Terlambat') statusClass = 'tag-red';
+          return `<tr>
+            <td>${i+1}</td>
+            <td><strong>${p.nama_anggota || '-'}</strong></td>
+            <td>${p.kelas || '-'}</td>
+            <td><strong>${p.nama_buku || '-'}</strong></td>
+            <td>${fmtDate(p.tanggal_pinjam)}</td>
+            <td><span class="tag ${statusClass}">${p.status}</span></td>
+          </tr>`;
+        }).join('');
+      } catch (e) {
+        document.getElementById('recentBody').innerHTML = '<tr><td colspan="6" style="text-align:center;">Gagal memuat data</td></tr>';
+      }
+    }
+
+    // Logout
+    async function logout() {
+      try { await fetch('/api/logout', { method: 'POST' }); } catch(e) {}
+      sessionStorage.removeItem('user');
+      window.location.href = '/login.html';
+    }
+
+    // Charts
+    function initCharts() {
+      // Bar Chart
+      new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul'],
+          datasets: [{
+            label: 'Peminjaman',
+            data: [45, 62, 38, 71, 55, 83, 67],
+            backgroundColor: '#f0b90b',
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, grid: { color: '#e0e0e0' } }, x: { grid: { display: false } } }
+        }
+      });
+
+      // Doughnut Chart
+      new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Fiksi', 'Sains', 'Teknologi', 'Sejarah', 'Agama'],
+          datasets: [{
+            data: [35, 22, 18, 15, 10],
+            backgroundColor: ['#f0b90b', '#7a756d', '#4a463f', '#e0c56a', '#2e2b27'],
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+      setGreeting();
+      checkAuth().then(u => { if (u) { sessionStorage.setItem('user', JSON.stringify(u)); applyUser(u); } });
+      loadUserInfo();
+      loadStats();
+      loadRecent();
+      initCharts();
+    });
+  </script>
+</body>
+</html>

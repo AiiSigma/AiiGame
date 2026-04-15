@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Login — Perpustakaan Digital</title>
+    <style>
+        /* CSS SUPER SIMPLE - hanya untuk fungsionalitas dasar */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .layout-wrapper {
+            max-width: 1000px;
+            width: 100%;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            overflow: hidden;
+        }
+        /* Left panel */
+        .brand-panel {
+            flex: 1;
+            background: #1a1a2e;
+            color: #fff;
+            padding: 40px;
+        }
+        .brand-mark {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+        }
+        .brand-mark svg {
+            width: 36px;
+            height: 36px;
+        }
+        .brand-mark-text {
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #aaa;
+        }
+        .brand-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+        .brand-title .accent-word {
+            color: #f0b90b;
+        }
+        .brand-desc {
+            font-size: 14px;
+            color: #aaa;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+        .brand-features {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #ccc;
+        }
+        .feature-item svg {
+            width: 18px;
+            height: 18px;
+            color: #f0b90b;
+        }
+        /* Right panel */
+        .form-panel {
+            width: 420px;
+            padding: 40px;
+            background: #fff;
+        }
+        .form-header {
+            margin-bottom: 28px;
+        }
+        .form-header h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #111;
+        }
+        .form-header p {
+            font-size: 13px;
+            color: #666;
+        }
+        .error-box {
+            background: #ffebee;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            color: #c62828;
+            font-size: 13px;
+        }
+        .error-box.visible { display: flex; }
+        .input-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+        .input-icon {
+            position: absolute;
+            left: 0;
+            top: 14px;
+            width: 18px;
+            height: 18px;
+            color: #888;
+            pointer-events: none;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 0 6px 26px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #ccc;
+            font-size: 14px;
+            outline: none;
+        }
+        .input-group input:focus {
+            border-bottom-color: #f0b90b;
+        }
+        .input-group label {
+            position: absolute;
+            left: 26px;
+            top: 14px;
+            color: #888;
+            font-size: 14px;
+            pointer-events: none;
+            transition: all 0.2s;
+        }
+        .input-group input:focus + label,
+        .input-group input:not(:placeholder-shown) + label {
+            top: -4px;
+            font-size: 11px;
+            color: #f0b90b;
+        }
+        .pw-input {
+            padding-right: 40px !important;
+        }
+        .toggle-pw {
+            position: absolute;
+            right: 0;
+            top: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #888;
+            padding: 4px;
+        }
+        .toggle-pw:hover {
+            color: #333;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background: #f0b90b;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a2e;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-submit:hover {
+            background: #d4a40a;
+        }
+        .btn-submit.loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .btn-submit .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(0,0,0,0.2);
+            border-top-color: #1a1a2e;
+            border-radius: 50%;
+            display: none;
+            animation: spin 0.6s linear infinite;
+        }
+        .btn-submit.loading .btn-label,
+        .btn-submit.loading .btn-arrow {
+            display: none;
+        }
+        .btn-submit.loading .spinner {
+            display: block;
+        }
+        .form-footer {
+            margin-top: 24px;
+        }
+        .register-link {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+        }
+        .register-link a {
+            color: #f0b90b;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+        .footer-sep {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 20px 0;
+        }
+        .demo-block {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 12px 16px;
+        }
+        .demo-label {
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #888;
+        }
+        .demo-creds {
+            font-size: 12px;
+            color: #333;
+            font-weight: 500;
+        }
+        .demo-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #e0e0e0;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .demo-dot {
+            width: 6px;
+            height: 6px;
+            background: #f0b90b;
+            border-radius: 50%;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Responsive */
+        @media (max-width: 768px) {
+            .layout-wrapper { flex-direction: column; }
+            .brand-panel { text-align: center; }
+            .brand-features { display: none; }
+            .form-panel { width: 100%; padding: 30px 24px; }
+            .brand-mark { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout-wrapper">
+    <!-- Left Panel - Brand -->
+    <div class="brand-panel">
+        <div class="brand-mark">
+            <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="10" width="32" height="26" rx="2" stroke="#f0b90b" stroke-width="1.2"/>
+                <path d="M6 15h32" stroke="#f0b90b" stroke-width="1.2" opacity="0.5"/>
+                <path d="M14 10v26" stroke="#f0b90b" stroke-width="1.2" opacity="0.5"/>
+                <path d="M19 21h15M19 25h12M19 29h9" stroke="#f0b90b" stroke-width="0.7" opacity="0.35"/>
+                <rect x="8" y="11" width="5" height="3" rx="0.5" fill="#f0b90b" opacity="0.2"/>
+            </svg>
+            <span class="brand-mark-text">Digital Library</span>
+        </div>
+        <h1 class="brand-title">
+            Perpus<br><span class="accent-word">Takaan</span>
+        </h1>
+        <p class="brand-desc">
+            Platform manajemen perpustakaan modern yang menghadirkan pengalaman digital 
+            dalam pengelolaan koleksi, peminjaman, dan pengembalian buku secara efisien.
+        </p>
+        <div class="brand-features">
+            <div class="feature-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Akses 24/7 ke koleksi premium
+            </div>
+            <div class="feature-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Sinkronisasi antar perangkat
+            </div>
+            <div class="feature-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Enkripsi data pengguna
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel - Login Form -->
+    <div class="form-panel">
+        <div class="form-header">
+            <h2>Selamat Datang</h2>
+            <p>Masukkan kredensial Anda untuk mengakses sistem</p>
+        </div>
+
+        <!-- Error Box -->
+        <div class="error-box" id="errorBox">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            <span id="errorText">Terjadi kesalahan</span>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" autocomplete="off">
+            <div class="input-group">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                <input type="text" id="username" placeholder=" " required>
+                <label>Username</label>
+            </div>
+
+            <div class="input-group">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <input type="password" id="password" class="pw-input" placeholder=" " required>
+                <label>Password</label>
+                <button type="button" class="toggle-pw" id="togglePassword">
+                    <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button type="submit" class="btn-submit" id="btnLogin">
+                <span class="btn-label">Masuk ke Sistem</span>
+                <span class="btn-arrow">→</span>
+                <div class="spinner"></div>
+            </button>
+        </form>
+
+        <div class="form-footer">
+            <p class="register-link">Belum punya akun? <a href="daftar.html">Daftar Sekarang</a></p>
+            <div class="footer-sep"></div>
+            <div class="demo-block">
+                <div class="demo-info">
+                    <div class="demo-label">Demo Akun</div>
+                    <div class="demo-creds">admin / admin123</div>
+                </div>
+                <div class="demo-badge">
+                    <span class="demo-dot"></span>
+                    Admin
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+        const pwInput = document.getElementById('password');
+        const eyeIcon = document.getElementById('eyeIcon');
+        if (pwInput.type === 'password') {
+            pwInput.type = 'text';
+            eyeIcon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+        } else {
+            pwInput.type = 'password';
+            eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+        }
+    });
+
+    // Check if already logged in
+    async function checkAuth() {
+        try {
+            const res = await fetch('/api/check-auth');
+            const data = await res.json();
+            if (data.loggedIn && data.user) {
+                if (data.user.role === 'admin') {
+                    window.location.href = '/index.html';
+                } else {
+                    window.location.href = '/user.html';
+                }
+            }
+        } catch (e) {}
+    }
+
+    function showError(message) {
+        const errorBox = document.getElementById('errorBox');
+        const errorText = document.getElementById('errorText');
+        errorText.textContent = message;
+        errorBox.classList.add('visible');
+    }
+
+    function hideError() {
+        document.getElementById('errorBox').classList.remove('visible');
+    }
+
+    // Login form submit
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        hideError();
+
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const btn = document.getElementById('btnLogin');
+
+        if (!username || !password) {
+            showError('Username dan password wajib diisi');
+            return;
+        }
+
+        btn.classList.add('loading');
+
+        try {
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                if (data.user && data.user.role === 'admin') {
+                    window.location.href = '/index.html';
+                } else {
+                    window.location.href = '/user.html';
+                }
+            } else {
+                showError(data.message || 'Login gagal. Periksa username dan password.');
+            }
+        } catch (err) {
+            showError('Tidak dapat terhubung ke server. Coba lagi nanti.');
+        } finally {
+            btn.classList.remove('loading');
+        }
+    });
+
+    checkAuth();
+</script>
+</body>
+</html>

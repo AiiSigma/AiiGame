@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Peminjaman — Perpustakaan Digital</title>
+  <style>
+    /* CSS SUPER SIMPLE - hanya untuk fungsionalitas dasar */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f5f5f5;
+      color: #111;
+      min-height: 100vh;
+    }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; background: #e0e0e0; border: 1px solid #aaa; padding: 6px 12px; border-radius: 4px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; font-size: 13px; }
+    th { background: #e9e9e9; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: 240px; height: 100%;
+      background: #2c2c2c; color: #eee;
+      transform: translateX(-100%); transition: transform 0.2s;
+      z-index: 1000;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px; border-bottom: 1px solid #444;
+    }
+    .sidebar-brand-text h2 { font-size: 16px; }
+    .sidebar-brand-text span { font-size: 11px; color: #aaa; }
+    .sidebar-close {
+      margin-left: auto; background: none; border: none;
+      color: #aaa; font-size: 24px; cursor: pointer;
+    }
+    .sidebar-menu { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 6px; color: #ccc;
+    }
+    .menu-item:hover, .menu-item.active { background: #3a3a3a; color: #fff; }
+    .sidebar-footer { padding: 16px; border-top: 1px solid #444; margin-top: auto; }
+    .logout-btn {
+      width: 100%; background: none; border: 1px solid #555;
+      color: #ccc; padding: 8px; border-radius: 6px;
+    }
+    .sidebar-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 999; display: none;
+    }
+    .sidebar-overlay.show { display: block; }
+
+    /* Main content */
+    .main {
+      margin-left: 0; padding: 16px;
+      transition: margin-left 0.2s;
+    }
+    @media (min-width: 768px) {
+      .sidebar { transform: translateX(0); }
+      .main { margin-left: 240px; }
+      .menu-toggle { display: none; }
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; border-bottom: 1px solid #ddd;
+      margin-bottom: 20px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { background: none; border: 1px solid #ccc; font-size: 20px; }
+    .topbar-title { font-size: 18px; font-weight: bold; }
+    .topbar-breadcrumb { font-size: 12px; color: #666; margin-top: 2px; }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: #e9e9e9; padding: 5px 12px 5px 5px; border-radius: 30px;
+    }
+    .user-avatar {
+      width: 32px; height: 32px; background: #aaa;
+      border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-weight: bold;
+    }
+    .user-name { font-weight: 500; }
+    .user-role-label { font-size: 10px; color: #666; }
+
+    /* Hero banner */
+    .hero-banner {
+      background: #2c2c2c; color: #fff;
+      padding: 24px; border-radius: 12px; margin-bottom: 24px;
+    }
+    .hero-title { font-size: 24px; margin-bottom: 8px; }
+    .hero-title .gold { color: #f0b90b; }
+    .hero-desc { font-size: 13px; color: #ccc; margin-bottom: 16px; }
+    .hero-stats { display: flex; gap: 24px; }
+    .hero-stat-num { font-size: 24px; font-weight: bold; color: #f0b90b; }
+    .hero-stat-label { font-size: 11px; color: #aaa; }
+
+    /* Card */
+    .section-card {
+      background: #fff; border: 1px solid #ddd;
+      border-radius: 10px; overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between;
+      align-items: center; padding: 14px 18px;
+      border-bottom: 1px solid #eee;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .card-header-left { display: flex; align-items: center; gap: 8px; }
+    .card-header-icon {
+      background: #f0f0f0; padding: 6px;
+      border-radius: 8px; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .card-header h2 { font-size: 15px; }
+    .btn-add {
+      background: #f0b90b; border: none;
+      padding: 8px 16px; border-radius: 6px;
+      font-weight: 500; display: inline-flex;
+      align-items: center; gap: 6px;
+    }
+    .btn-add:hover { background: #d4a40a; }
+
+    /* Filter */
+    .table-filters { display: flex; gap: 12px; align-items: center; }
+    .filter-wrap { position: relative; }
+    .filter-select-btn {
+      background: #f0f0f0; border: 1px solid #ccc;
+      padding: 7px 12px; border-radius: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .filter-dropdown {
+      position: absolute; top: 100%; left: 0;
+      background: #fff; border: 1px solid #ccc;
+      border-radius: 6px; min-width: 140px;
+      display: none; z-index: 100;
+      margin-top: 4px;
+    }
+    .filter-dropdown.open { display: block; }
+    .filter-opt { padding: 8px 12px; cursor: pointer; font-size: 13px; }
+    .filter-opt:hover { background: #f0f0f0; }
+    .filter-opt.active { background: #f0b90b; color: #fff; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    .tag {
+      display: inline-block; padding: 2px 10px;
+      border-radius: 20px; font-size: 11px;
+    }
+    .tag-amber { background: #fff8e1; color: #b8860b; }
+    .tag-green { background: #e8f5e9; color: #2e7d32; }
+    .tag-red { background: #ffebee; color: #c62828; }
+    .tag-neutral { background: #e0e0e0; color: #555; }
+    .td-actions { display: flex; gap: 6px; }
+    .btn-sm-return {
+      background: #e8f5e9; color: #2e7d32;
+      border: 1px solid #c8e6c9; padding: 4px 10px;
+      border-radius: 4px; font-size: 11px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .done-label { color: #888; font-size: 11px; font-style: italic; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2000;
+    }
+    .modal-card {
+      background: #fff; border-radius: 12px;
+      width: 90%; max-width: 500px; padding: 20px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 20px;
+    }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .modal-close {
+      background: none; border: none; font-size: 24px;
+      cursor: pointer;
+    }
+    .field { margin-bottom: 20px; }
+    .field label {
+      display: block; font-size: 12px;
+      font-weight: 500; margin-bottom: 6px;
+    }
+    .req { color: #c62828; }
+    .custom-select {
+      position: relative; cursor: pointer;
+    }
+    .custom-select-trigger {
+      border: 1px solid #ccc; border-radius: 6px;
+      padding: 10px 12px; background: #fff;
+      display: flex; justify-content: space-between;
+      align-items: center;
+    }
+    .custom-select-dropdown {
+      position: absolute; top: 100%; left: 0; right: 0;
+      background: #fff; border: 1px solid #ccc;
+      border-radius: 6px; max-height: 200px;
+      overflow-y: auto; display: none; z-index: 100;
+      margin-top: 4px;
+    }
+    .custom-select.open .custom-select-dropdown { display: block; }
+    .custom-select-option {
+      padding: 8px 12px; cursor: pointer;
+    }
+    .custom-select-option:hover { background: #f0f0f0; }
+    .custom-select-option.disabled {
+      color: #aaa; font-style: italic;
+    }
+    .field input {
+      width: 100%; padding: 10px 12px;
+      border: 1px solid #ccc; border-radius: 6px;
+    }
+    .modal-actions {
+      display: flex; gap: 10px;
+      margin-top: 20px;
+    }
+    .btn-gold {
+      flex: 1; background: #f0b90b;
+      border: none; padding: 10px;
+      border-radius: 6px; font-weight: 500;
+      display: flex; align-items: center;
+      justify-content: center; gap: 6px;
+    }
+    .btn-gold.loading { opacity: 0.6; pointer-events: none; }
+    .btn-gold .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,0.2);
+      border-top-color: #fff; border-radius: 50%;
+      display: none; animation: spin 0.6s linear infinite;
+    }
+    .btn-gold.loading .spinner { display: block; }
+    .btn-ghost {
+      flex: 1; background: none; border: 1px solid #ccc;
+      padding: 10px; border-radius: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    .toast-container {
+      position: fixed; bottom: 20px; right: 20px;
+      z-index: 3000;
+    }
+    .toast {
+      background: #333; color: #fff;
+      padding: 12px 16px; border-radius: 8px;
+      margin-top: 8px; font-size: 13px;
+      min-width: 200px;
+    }
+    .toast.out { opacity: 0; transition: opacity 0.3s; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero-stats { flex-wrap: wrap; gap: 12px; }
+      .card-header { flex-direction: column; align-items: stretch; }
+      .table-filters { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg width="28" height="28" viewBox="0 0 44 44" fill="none" stroke="#f0b90b" stroke-width="1.2">
+        <rect x="6" y="10" width="32" height="26" rx="2"/>
+        <path d="M6 15h32"/><path d="M14 10v26"/>
+      </svg>
+      <div class="sidebar-brand-text">
+        <h2>Perpustakaan</h2>
+        <span>Admin Panel</span>
+      </div>
+      <button class="sidebar-close" onclick="toggleSidebar()">&times;</button>
+    </div>
+    <nav class="sidebar-menu">
+      <a href="index.html" class="menu-item">📊 Dashboard</a>
+      <a href="buku.html" class="menu-item">📚 Data Buku</a>
+      <a href="anggota.html" class="menu-item">👥 Data Anggota</a>
+      <a href="pinjam.html" class="menu-item active">🔄 Peminjaman</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">🚪 Keluar</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <div>
+          <div class="topbar-title">Peminjaman</div>
+          <div class="topbar-breadcrumb">Beranda / Peminjaman Buku</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="user-chip">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div>
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role-label">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+      <h1 class="hero-title">Perpustakaan <span class="gold">Digital</span></h1>
+      <p class="hero-desc">Kelola peminjaman buku dengan mudah dan efisien. Pantau status, kelola anggota, dan catat pengembalian dalam satu platform terpadu.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="statTotal">—</div>
+          <div class="hero-stat-label">Total Pinjaman</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="statAktif">—</div>
+          <div class="hero-stat-label">Sedang Dipinjam</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num" id="statTerlambat">—</div>
+          <div class="hero-stat-label">Terlambat</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Peminjaman -->
+    <div class="section-card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-header-icon">📋</div>
+          <h2>Daftar Peminjaman</h2>
+        </div>
+        <div class="table-filters">
+          <div class="filter-wrap" id="filterWrap">
+            <button class="filter-select-btn" id="filterBtn" onclick="toggleFilter()">
+              🔽 <span id="filterLabel">Semua Status</span>
+            </button>
+            <div class="filter-dropdown" id="filterDropdown">
+              <div class="filter-opt active" data-val="" onclick="setFilter(this, 'Semua Status', '')">Semua Status</div>
+              <div class="filter-opt" data-val="Dipinjam" onclick="setFilter(this, 'Dipinjam', 'Dipinjam')">Dipinjam</div>
+              <div class="filter-opt" data-val="Dikembalikan" onclick="setFilter(this, 'Dikembalikan', 'Dikembalikan')">Dikembalikan</div>
+              <div class="filter-opt" data-val="Terlambat" onclick="setFilter(this, 'Terlambat', 'Terlambat')">Terlambat</div>
+            </div>
+          </div>
+          <button class="btn-add" onclick="openPinjamModal()">+ Tambah Peminjaman</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>No</th><th>Peminjam</th><th>Kelas</th><th>Judul Buku</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="pinjamBody">
+            <tr><td colspan="8" style="text-align:center;">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Form Peminjaman -->
+  <div class="modal-overlay" id="pinjamModal" style="display: none;" onclick="if(event.target===this) closePinjamModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">Form Peminjaman</div>
+        <button class="modal-close" onclick="closePinjamModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="pinjamForm" onsubmit="tambahPinjam(event)">
+          <!-- Anggota -->
+          <div class="field">
+            <label>Anggota <span class="req">*</span></label>
+            <div class="custom-select" id="selectAnggota">
+              <div class="custom-select-trigger" id="triggerAnggota" onclick="toggleSelect('selectAnggota')">
+                <span id="labelAnggota">Pilih Anggota</span>
+                <span>▼</span>
+              </div>
+              <div class="custom-select-dropdown" id="dropAnggota">
+                <div class="custom-select-option disabled">Memuat data...</div>
+              </div>
+            </div>
+            <input type="hidden" id="id_anggota" required>
+          </div>
+
+          <!-- Buku -->
+          <div class="field">
+            <label>Buku <span class="req">*</span></label>
+            <div class="custom-select" id="selectBuku">
+              <div class="custom-select-trigger" id="triggerBuku" onclick="toggleSelect('selectBuku')">
+                <span id="labelBuku">Pilih Buku</span>
+                <span>▼</span>
+              </div>
+              <div class="custom-select-dropdown" id="dropBuku">
+                <div class="custom-select-option disabled">Memuat data...</div>
+              </div>
+            </div>
+            <input type="hidden" id="id_buku" required>
+          </div>
+
+          <!-- Tanggal Pinjam -->
+          <div class="field">
+            <label>Tgl Pinjam <span class="req">*</span></label>
+            <input type="date" id="tanggal_pinjam" required>
+          </div>
+
+          <!-- Tanggal Kembali -->
+          <div class="field">
+            <label>Tgl Kembali <span class="req">*</span></label>
+            <input type="date" id="tanggal_kembali" required>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn-gold" id="btnSubmit">
+              <span>+ Pinjamkan</span>
+              <div class="spinner"></div>
+            </button>
+            <button type="button" class="btn-ghost" onclick="closePinjamModal()">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // ====== GLOBAL ======
+    let currentFilter = '';
+
+    // ====== SIDEBAR ======
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('show');
+    }
+
+    // ====== FILTER ======
+    function toggleFilter() {
+      const dd = document.getElementById('filterDropdown');
+      dd.classList.toggle('open');
+    }
+    function setFilter(el, label, val) {
+      document.querySelectorAll('#filterDropdown .filter-opt').forEach(o => o.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('filterLabel').textContent = label;
+      currentFilter = val;
+      document.getElementById('filterDropdown').classList.remove('open');
+      loadPeminjaman();
+    }
+
+    // ====== CUSTOM SELECT ======
+    function toggleSelect(id) {
+      const el = document.getElementById(id);
+      const isOpen = el.classList.contains('open');
+      document.querySelectorAll('.custom-select.open').forEach(e => e.classList.remove('open'));
+      if (!isOpen) el.classList.add('open');
+    }
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.custom-select')) {
+        document.querySelectorAll('.custom-select.open').forEach(el => el.classList.remove('open'));
+      }
+      if (!e.target.closest('.filter-wrap')) {
+        document.getElementById('filterDropdown')?.classList.remove('open');
+      }
+    });
+
+    function selectOption(selectId, hiddenId, labelId, triggerId, val, label) {
+      document.getElementById(hiddenId).value = val;
+      document.getElementById(labelId).textContent = label;
+      document.getElementById(triggerId).classList.remove('placeholder-active');
+      document.getElementById(selectId).classList.remove('open');
+    }
+
+    // ====== TOAST ======
+    function showToast(msg, isError = false) {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.style.background = isError ? '#d32f2f' : '#2e7d32';
+      t.innerHTML = `<span>${isError ? '❌' : '✅'} ${msg}</span>`;
+      c.appendChild(t);
+      setTimeout(() => {
+        t.classList.add('out');
+        setTimeout(() => t.remove(), 300);
+      }, 3000);
+    }
+
+    // ====== CONFIRM MODAL ======
+    function showConfirm(msg, onYes) {
+      const ov = document.createElement('div');
+      ov.className = 'modal-overlay';
+      ov.style.zIndex = '7000';
+      ov.innerHTML = `
+        <div class="modal-card" style="max-width:380px;">
+          <div class="modal-header"><div class="modal-title">Konfirmasi</div><button class="modal-close" onclick="this.closest('.modal-overlay').remove()">&times;</button></div>
+          <div class="modal-body"><p style="margin-bottom:24px;">${msg}</p>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="this.closest('.modal-overlay').remove()">Batal</button>
+              <button class="btn-gold" id="confirmYes">Ya, Kembalikan</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(ov);
+      ov.querySelector('#confirmYes').onclick = () => { ov.remove(); onYes(); };
+      ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+    }
+
+    // ====== AUTH ======
+    async function loadUserInfo() {
+      try {
+        const r = await fetch('/api/check-auth');
+        const d = await r.json();
+        if (d.loggedIn && d.user) {
+          document.getElementById('userAvatar').textContent = (d.user.nama || 'A').charAt(0).toUpperCase();
+          document.getElementById('userName').textContent = d.user.nama || 'Admin';
+        }
+      } catch (e) {}
+    }
+    async function logout() {
+      try { await fetch('/api/logout', { method: 'POST' }); } catch(e) {}
+      window.location.href = 'login.html';
+    }
+
+    function fmtDate(d) {
+      if (!d) return '—';
+      try { return new Date(d).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }); }
+      catch(e) { return d; }
+    }
+
+    function setToday() {
+      const t = new Date().toISOString().split('T')[0];
+      document.getElementById('tanggal_pinjam').value = t;
+      const n = new Date();
+      n.setDate(n.getDate() + 7);
+      document.getElementById('tanggal_kembali').value = n.toISOString().split('T')[0];
+    }
+
+    // ====== LOAD DROPDOWNS ======
+    async function loadDropdownAnggota() {
+      try {
+        const r = await fetch('/api/anggota');
+        const d = await r.json();
+        const drop = document.getElementById('dropAnggota');
+        drop.innerHTML = '<div class="custom-select-option disabled">Pilih Anggota</div>';
+        d.forEach(a => {
+          const opt = document.createElement('div');
+          opt.className = 'custom-select-option';
+          opt.textContent = a.nama + ' (' + escapeHtml(a.kelas) + ')';
+          opt.dataset.val = a.id_anggota;
+          opt.onclick = () => selectOption('selectAnggota', 'id_anggota', 'labelAnggota', 'triggerAnggota', a.id_anggota, a.nama + ' (' + escapeHtml(a.kelas) + ')');
+          drop.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+    async function loadDropdownBuku() {
+      try {
+        const r = await fetch('/api/buku');
+        const d = await r.json();
+        const drop = document.getElementById('dropBuku');
+        const tersedia = d.filter(b => b.stok > 0);
+        if (!tersedia.length) {
+          drop.innerHTML = '<div class="custom-select-option disabled">Tidak ada buku tersedia</div>';
+          return;
+        }
+        drop.innerHTML = '<div class="custom-select-option disabled">Pilih Buku</div>';
+        tersedia.forEach(b => {
+          const opt = document.createElement('div');
+          opt.className = 'custom-select-option';
+          opt.textContent = b.judul + ' [Stok: ' + b.stok + ']';
+          opt.dataset.val = b.id_buku;
+          opt.onclick = () => selectOption('selectBuku', 'id_buku', 'labelBuku', 'triggerBuku', b.id_buku, b.judul + ' [Stok: ' + b.stok + ']');
+          drop.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+
+    // ====== LOAD PEMINJAMAN ======
+    async function loadPeminjaman() {
+      try {
+        const r = await fetch('/api/peminjaman');
+        const d = await r.json();
+        const tb = document.getElementById('pinjamBody');
+        document.getElementById('statTotal').textContent = d.length;
+        document.getElementById('statAktif').textContent = d.filter(p => p.status === 'Dipinjam').length;
+        document.getElementById('statTerlambat').textContent = d.filter(p => p.status === 'Terlambat').length;
+
+        const filtered = currentFilter ? d.filter(p => p.status === currentFilter) : d;
+        if (!filtered.length) {
+          tb.innerHTML = '<tr><td colspan="8" style="text-align:center;">Tidak ada data peminjaman</td></tr>';
+          return;
+        }
+        tb.innerHTML = filtered.map((p, i) => {
+          let statusClass = 'tag-neutral';
+          if (p.status === 'Dipinjam') statusClass = 'tag-amber';
+          else if (p.status === 'Dikembalikan') statusClass = 'tag-green';
+          else if (p.status === 'Terlambat') statusClass = 'tag-red';
+
+          const aksi = (p.status === 'Dipinjam' || p.status === 'Terlambat')
+            ? `<button class="btn-sm-return" onclick="kembalikan(${p.id_peminjaman})">↩ Kembalikan</button>`
+            : '<span class="done-label">Selesai</span>';
+
+          return `<tr>
+            <td>${i+1}</td>
+            <td><strong>${escapeHtml(p.nama_anggota || '—')}</strong></td>
+            <td>${escapeHtml(p.kelas || '—')}</td>
+            <td>${escapeHtml(p.nama_buku || '—')}</td>
+            <td>${fmtDate(p.tanggal_pinjam)}</td>
+            <td>${fmtDate(p.tanggal_kembali)}</td>
+            <td><span class="tag ${statusClass}">${escapeHtml(p.status)}</span></td>
+            <td class="td-actions">${aksi}</td>
+          </tr>`;
+        }).join('');
+      } catch (e) {
+        document.getElementById('pinjamBody').innerHTML = '<tr><td colspan="8" style="text-align:center;">Gagal memuat data</td></tr>';
+      }
+    }
+
+    // ====== MODAL ======
+    function openPinjamModal() {
+      document.getElementById('pinjamModal').style.display = 'flex';
+      resetForm();
+      loadDropdownAnggota();
+      loadDropdownBuku();
+    }
+    function closePinjamModal() {
+      document.getElementById('pinjamModal').style.display = 'none';
+    }
+    function resetForm() {
+      document.getElementById('pinjamForm').reset();
+      document.getElementById('id_anggota').value = '';
+      document.getElementById('id_buku').value = '';
+      document.getElementById('labelAnggota').textContent = 'Pilih Anggota';
+      document.getElementById('labelBuku').textContent = 'Pilih Buku';
+      setToday();
+    }
+
+    // ====== TAMBAH PINJAM ======
+    async function tambahPinjam(e) {
+      e.preventDefault();
+      const idAnggota = document.getElementById('id_anggota').value;
+      const idBuku = document.getElementById('id_buku').value;
+      if (!idAnggota) { showToast('Pilih anggota terlebih dahulu', true); return; }
+      if (!idBuku) { showToast('Pilih buku terlebih dahulu', true); return; }
+
+      const btn = document.getElementById('btnSubmit');
+      btn.classList.add('loading');
+
+      const payload = {
+        id_anggota: idAnggota,
+        id_buku: idBuku,
+        tanggal_pinjam: document.getElementById('tanggal_pinjam').value,
+        tanggal_kembali: document.getElementById('tanggal_kembali').value
+      };
+      try {
+        const r = await fetch('/api/peminjaman', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const res = await r.json();
+        if (!r.ok) { showToast(res.error || 'Gagal memproses', true); return; }
+        showToast('Peminjaman berhasil dicatat!');
+        closePinjamModal();
+        loadDropdownBuku();
+        loadPeminjaman();
+      } catch (err) {
+        showToast('Tidak dapat terhubung ke server', true);
+      } finally {
+        btn.classList.remove('loading');
+      }
+    }
+
+    // ====== KEMBALIKAN ======
+    function kembalikan(id) {
+      showConfirm('Konfirmasi pengembalian buku ini?', async () => {
+        try {
+          await fetch(`/api/peminjaman/${id}`, { method: 'PUT' });
+          showToast('Buku berhasil dikembalikan!');
+          loadDropdownBuku();
+          loadPeminjaman();
+        } catch (e) {
+          showToast('Gagal mengembalikan buku', true);
+        }
+      });
+    }
+
+    function escapeHtml(s) {
+      if (!s) return '';
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    // ====== INIT ======
+    loadUserInfo();
+    setToday();
+    loadPeminjaman();
+  </script>
+</body>
+</html>

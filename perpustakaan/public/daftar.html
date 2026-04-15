@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Daftar — Perpustakaan Digital</title>
+    <style>
+        /* CSS SUPER SIMPLE - hanya untuk fungsionalitas dasar */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f5f5f5;
+            color: #111;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .layout-wrapper {
+            max-width: 1000px;
+            width: 100%;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            overflow: hidden;
+        }
+        /* Left panel (brand) */
+        .brand-panel {
+            flex: 1;
+            background: #fafafa;
+            padding: 40px;
+            border-right: 1px solid #e0e0e0;
+        }
+        .brand-content {
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        .big-logo {
+            width: 56px;
+            height: 56px;
+            margin-bottom: 20px;
+            color: #b8860b;
+        }
+        .brand-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+        .brand-desc {
+            font-size: 14px;
+            color: #555;
+            line-height: 1.5;
+            margin-bottom: 24px;
+        }
+        .brand-features {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #333;
+        }
+        .feature-item svg {
+            width: 18px;
+            height: 18px;
+            color: #b8860b;
+        }
+        /* Right panel (form) */
+        .form-panel {
+            width: 460px;
+            padding: 40px;
+            background: #fff;
+        }
+        .error-box {
+            background: #ffebee;
+            border: 1px solid #f5c6cb;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            color: #c62828;
+            font-size: 13px;
+        }
+        .error-box.visible { display: flex; }
+        .form-section {
+            margin-bottom: 24px;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #b8860b;
+        }
+        .section-line {
+            flex: 1;
+            height: 1px;
+            background: #e0e0e0;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            width: 18px;
+            height: 18px;
+            color: #888;
+            pointer-events: none;
+        }
+        .input-wrapper input {
+            width: 100%;
+            padding: 12px 12px 12px 40px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        .input-wrapper input:focus {
+            border-color: #b8860b;
+        }
+        .optional-tag {
+            position: absolute;
+            right: 12px;
+            font-size: 10px;
+            color: #888;
+            pointer-events: none;
+        }
+        .password-input {
+            padding-right: 44px !important;
+        }
+        .toggle-password {
+            position: absolute;
+            right: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            color: #888;
+        }
+        .toggle-password:hover {
+            color: #333;
+        }
+        .toggle-password svg {
+            width: 18px;
+            height: 18px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .btn-register {
+            width: 100%;
+            padding: 12px;
+            background: #b8860b;
+            border: none;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-register:hover {
+            background: #9a6e08;
+        }
+        .btn-register.loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .btn-register .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            display: none;
+            animation: spin 0.6s linear infinite;
+        }
+        .btn-register.loading .btn-text,
+        .btn-register.loading .btn-icon {
+            display: none;
+        }
+        .btn-register.loading .spinner {
+            display: block;
+        }
+        .card-footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+        }
+        .card-footer a {
+            color: #b8860b;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .card-footer a:hover {
+            text-decoration: underline;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Responsive */
+        @media (max-width: 768px) {
+            .layout-wrapper { flex-direction: column; }
+            .brand-panel { border-right: none; border-bottom: 1px solid #e0e0e0; text-align: center; }
+            .brand-content { margin: 0 auto; }
+            .brand-features { display: none; }
+            .form-panel { width: 100%; padding: 24px; }
+            .form-row { grid-template-columns: 1fr; gap: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout-wrapper">
+        <!-- Left: Brand -->
+        <div class="brand-panel">
+            <div class="brand-content">
+                <svg class="big-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="24" r="12" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12 52c0-11.046 8.954-20 20-20s20 8.954 20 20" stroke="currentColor" stroke-width="2"/>
+                    <circle cx="48" cy="16" r="8" stroke="#b8860b" stroke-width="2"/>
+                    <line x1="48" y1="12" x2="48" y2="20" stroke="#b8860b" stroke-width="2"/>
+                    <line x1="44" y1="16" x2="52" y2="16" stroke="#b8860b" stroke-width="2"/>
+                </svg>
+                <h1 class="brand-title">DIGITAL<br>LIBRARY</h1>
+                <p class="brand-desc">Portal akses tanpa batas ke ribuan literatur, jurnal, dan buku digital interaktif. Daftarkan diri Anda sekarang.</p>
+                <div class="brand-features">
+                    <div class="feature-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Akses 24/7 ke koleksi premium
+                    </div>
+                    <div class="feature-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        Sinkronisasi antar perangkat
+                    </div>
+                    <div class="feature-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        Enkripsi data pengguna
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Form -->
+        <div class="form-panel">
+            <!-- Error Box -->
+            <div class="error-box" id="errorBox">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span id="errorText">Terjadi kesalahan</span>
+            </div>
+
+            <form id="registerForm" autocomplete="off">
+                <!-- Data Diri -->
+                <div class="form-section">
+                    <div class="section-header">
+                        <span class="section-label">Data Diri</span>
+                        <div class="section-line"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <input type="text" id="nama" placeholder="Nama Lengkap" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <div class="input-wrapper">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                <input type="text" id="kelas" placeholder="Kelas" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="input-wrapper">
+                                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                <input type="tel" id="no_hp" placeholder="No. HP" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <input type="text" id="alamat" placeholder="Alamat Lengkap">
+                            <span class="optional-tag">opsional</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Akun Login -->
+                <div class="form-section">
+                    <div class="section-header">
+                        <span class="section-label">Akun Akses</span>
+                        <div class="section-line"></div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5.3 18.3c.8-1.5 2.5-2.3 4.3-2.3h4.8c1.8 0 3.5.8 4.3 2.3"/></svg>
+                            <input type="text" id="username" placeholder="Username (min. 3 karakter)" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <input type="password" id="password" class="password-input" placeholder="Password (min. 5 karakter)" required>
+                            <button type="button" class="toggle-password" data-target="password">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <input type="password" id="confirmPassword" class="password-input" placeholder="Konfirmasi Password" required>
+                            <button type="button" class="toggle-password" data-target="confirmPassword">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-register" id="btnRegister">
+                    <span class="btn-text">Daftar Sekarang</span>
+                    <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <div class="spinner"></div>
+                </button>
+            </form>
+
+            <div class="card-footer">
+                Sudah memiliki akun? <a href="login.html">Login Portal</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle password visibility
+        document.querySelectorAll('.toggle-password').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const input = document.getElementById(this.dataset.target);
+                const svg = this.querySelector('svg');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    svg.innerHTML = '<line x1="1" y1="1" x2="23" y2="23"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 11 7 11 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 1 12s4 7 11 7a9.74 9.74 0 0 0 5.39-1.61"/><circle cx="12" cy="12" r="3"/>';
+                } else {
+                    input.type = 'password';
+                    svg.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+                }
+            });
+        });
+
+        // Check if already logged in
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth');
+                const data = await res.json();
+                if (data.loggedIn && data.user) {
+                    window.location.href = data.user.role === 'admin' ? '/index.html' : '/user.html';
+                }
+            } catch (e) {}
+        }
+
+        function showError(message) {
+            const box = document.getElementById('errorBox');
+            document.getElementById('errorText').textContent = message;
+            box.classList.add('visible');
+        }
+
+        function hideError() {
+            document.getElementById('errorBox').classList.remove('visible');
+        }
+
+        // Register form submit
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            hideError();
+
+            const nama = document.getElementById('nama').value.trim();
+            const kelas = document.getElementById('kelas').value.trim();
+            const no_hp = document.getElementById('no_hp').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const confirm = document.getElementById('confirmPassword').value.trim();
+            const btn = document.getElementById('btnRegister');
+
+            if (!nama || !kelas || !no_hp || !username || !password || !confirm) {
+                showError('Semua field wajib (kecuali alamat) harus diisi');
+                return;
+            }
+            if (username.length < 3) {
+                showError('Username minimal 3 karakter');
+                return;
+            }
+            if (password.length < 5) {
+                showError('Password minimal 5 karakter');
+                return;
+            }
+            if (password !== confirm) {
+                showError('Password dan konfirmasi tidak cocok');
+                return;
+            }
+
+            btn.classList.add('loading');
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama, kelas, no_hp, alamat, username, password })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert('Pendaftaran berhasil! Silakan login.');
+                    window.location.href = '/login.html';
+                } else {
+                    showError(data.message || 'Pendaftaran gagal. Coba lagi.');
+                }
+            } catch (err) {
+                showError('Tidak dapat terhubung ke server.');
+            } finally {
+                btn.classList.remove('loading');
+            }
+        });
+
+        checkAuth();
+    </script>
+</body>
+</html>
