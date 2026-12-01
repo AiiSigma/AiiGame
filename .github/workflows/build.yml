@@ -1,8 +1,7 @@
 # =====================================================
-#  WORKFLOW BUILD APK
+#  WORKFLOW BUILD APK - TAHAP 3 (WebRTC)
 #  Simpan di repo dengan path: .github/workflows/build.yml
-#  Build jalan otomatis tiap push ke branch main,
-#  atau manual lewat tab Actions -> Build APK -> Run workflow
+#  (timpa file build.yml yang lama)
 # =====================================================
 name: Build APK
 
@@ -30,23 +29,38 @@ jobs:
           channel: stable
           cache: true
 
-      # Folder android/ dibuat otomatis, jadi kamu tidak perlu membuatnya manual
+      # Folder android/ dibuat otomatis
       - name: Buat folder android
         run: flutter create . --platforms=android --org com.indictive --project-name voice_call
 
-      # Tambah izin internet + mikrofon, dan izinkan koneksi http:// (tanpa SSL)
+      # Izin internet, mikrofon, audio + izinkan koneksi http://
       - name: Atur AndroidManifest
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application android:usesCleartextTraffic="true"#' $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.BLUETOOTH"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <application android:usesCleartextTraffic="true"#' $M
           echo "---- hasil manifest ----"
-          head -n 20 $M
+          head -n 25 $M
+
+      # flutter_webrtc butuh minSdk minimal 21, kita set 24
+      - name: Atur minSdk
+        run: |
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            if [ -f "$f" ]; then
+              sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' "$f"
+              sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' "$f"
+              echo "---- $f ----"
+              grep -n "minSdk" "$f" || true
+            fi
+          done
 
       - name: Pasang package
-        run: flutter pub add socket_io_client
+        run: |
+          flutter pub add socket_io_client
+          flutter pub add flutter_webrtc
 
+      # --no-shrink biar kode WebRTC tidak terpotong saat build release
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --no-shrink
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
